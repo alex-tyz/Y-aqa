@@ -1,0 +1,91 @@
+plugins {
+    id 'java'
+    id 'io.qameta.allure'  version '2.11.2'
+}
+
+group = 'org.example'
+version = '1.0-SNAPSHOT'
+
+repositories {
+    mavenCentral()
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'}
+
+dependencies {
+    testImplementation "org.junit.jupiter:junit-jupiter:5.10.1"
+
+    implementation "io.rest-assured:rest-assured:5.4.0"
+    implementation "com.fasterxml.jackson.core:jackson-databind:2.16.1"
+
+    compileOnly "org.projectlombok:lombok:1.18.30"
+    testCompileOnly "org.projectlombok:lombok:1.18.30"
+    annotationProcessor "org.projectlombok:lombok:1.18.30"
+    testAnnotationProcessor "org.projectlombok:lombok:1.18.30"
+
+    testImplementation "org.assertj:assertj-core:3.25.1"
+
+    implementation "io.qameta.allure:allure-junit5:2.25.0"
+    implementation "io.qameta.allure:allure-rest-assured:2.25.0"
+
+    implementation "io.github.cdimascio:dotenv-java:3.0.0"
+    implementation "ch.qos.logback:logback-classic:1.4.14"
+}
+
+allure {
+    version = '2.25.0'
+    adapter {aspectjWeaver = true
+        frameworks {
+            junit5 {adapterVersion = '2.25.0'}}
+    }
+}
+
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    systemProperty 'file.encoding', 'UTF-8'
+    systemProperty 'allure.results.directory', "${buildDir}/allure-results"
+    jvmArgs '-Dfile.encoding=UTF-8', '-Dsun.jnu.encoding=UTF-8'
+    testLogging {
+        events 'passed', 'failed', 'skipped'
+        exceptionFormat = 'full'
+    }
+    exclude '**/base/**'
+    exclude '**/tags/**'
+}
+
+// все: ./gradlew test
+test {
+    description = 'Все тесты'
+}
+
+// Smoke: ./gradlew smokeTest
+tasks.register('smokeTest', Test) {
+    description = 'Только smoke-тесты'
+    group = 'verification'
+
+    useJUnitPlatform {
+        includeTags 'smoke'
+    }
+}
+
+// Regression: ./gradlew regressionTest
+tasks.register('regressionTest', Test) {
+    description = 'Smoke + regression без e2e'
+    group = 'verification'
+
+    useJUnitPlatform {
+        includeTags 'smoke', 'regression'
+        excludeTags 'e2e'
+    }
+}
+
+// E2E: ./gradlew e2eTest
+tasks.register('e2eTest', Test) {
+    description = 'Только e2e-сценарии'
+    group = 'verification'
+
+    useJUnitPlatform {
+        includeTags 'e2e'
+    }
+}
